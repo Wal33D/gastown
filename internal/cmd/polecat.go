@@ -1995,7 +1995,14 @@ func nukeCleanupMolecules(workBeadID string, r *rig.Rig) {
 	// .beads/ directory, not the gitignored rig-root .beads/. Without this,
 	// detach/close operations route to the wrong database and the stale
 	// molecule attachment persists on the work bead. (gt--1up)
-	bd := beads.New(filepath.Join(r.Path, "mayor", "rig"))
+	// Rigs added without a mayor/rig/.beads (their database is reached from the rig root) must not get
+	// one: the audit log write below would create a stub mayor/rig/.beads with no database, and every
+	// scheduler/bd call that resolves that directory then fails "no beads database found" (2026-10-23).
+	beadsRoot := filepath.Join(r.Path, "mayor", "rig")
+	if _, err := os.Stat(filepath.Join(beadsRoot, ".beads")); err != nil {
+		beadsRoot = r.Path
+	}
+	bd := beads.New(beadsRoot)
 
 	// Fetch the work bead to check for attached molecules
 	issue, err := bd.Show(workBeadID)
