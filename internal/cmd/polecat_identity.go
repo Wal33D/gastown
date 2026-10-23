@@ -270,7 +270,7 @@ func runPolecatIdentityList(cmd *cobra.Command, args []string) error {
 
 	// Get all agent beads
 	bd := beads.New(r.Path)
-	agentBeads, err := bd.ListAgentBeads()
+	agentBeads, err := listPolecatAgentBeads(bd)
 	if err != nil {
 		return fmt.Errorf("listing agent beads: %w", err)
 	}

@@ -343,3 +343,24 @@ func displayDryRunSafetyCheck(target polecatTarget) bool {
 
 	return result.Blocked
 }
+
+// listPolecatAgentBeads lists the agent beads for a rig's polecats. Agent beads are written to the
+// town database (Beads.ForAgentBead), but ListAgentBeads does not route, so a rig-rooted list saw none
+// and every finished polecat showed cleanup_status=<missing> -> "idle-recovery-needed", which held a
+// capacity slot until something nuked it (the witness did; with the witness off the town stalled).
+// Town entries win; rig entries are kept for older rigs whose agent beads still live there.
+func listPolecatAgentBeads(bd *beads.Beads) (map[string]*beads.Issue, error) {
+	town, townErr := bd.ForAgentBead().ListAgentBeads()
+	rig, rigErr := bd.ListAgentBeads()
+	if townErr != nil && rigErr != nil {
+		return nil, townErr
+	}
+	out := make(map[string]*beads.Issue, len(town)+len(rig))
+	for id, issue := range rig {
+		out[id] = issue
+	}
+	for id, issue := range town {
+		out[id] = issue
+	}
+	return out, nil
+}
